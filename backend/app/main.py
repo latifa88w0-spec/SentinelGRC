@@ -10,8 +10,16 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="SentinelGRC API", version="1.0.0")
 app_settings = get_settings()
+
+# جلب الروابط المحددة في الإعدادات مسبقاً
 allowed_origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
+# إضافة رابط موقعكِ في Netlify غصب لمنع خطأ الـ CORS
+allowed_origins.append("https://euphonious-vacherin-643817.netlify.app")
+
+# جلب الـ Hosts الموثوقة مسبقاً
 trusted_hosts = [host.strip() for host in app_settings.trusted_hosts.split(",") if host.strip()]
+# إضافة الدومين الخاص بـ Netlify للـ Trusted Hosts لمنع حظر الطلبات
+trusted_hosts.append("euphonious-vacherin-643817.netlify.app")
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
 
