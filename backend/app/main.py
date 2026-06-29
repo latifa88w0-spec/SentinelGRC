@@ -3,12 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
-# ⚠️ أضيفي رابط موقعك هنا بالملي وبدون شرطة مائلة في الأخير
 origins = [
     "http://localhost:3000",
     "http://localhost:5173",
-    "https://latifa88w0-spec.github.io" # 👈 هذا الرابط الجديد حقك أونلاين
+    "https://latifa88w0-spec.github.io",   # 👈 النطاق الصافي (هذا الأهم!)
+    "https://latifa88w0-spec.github.io/",  # مع الشرطة المائلة للاحتياط
 ]
+
 
 app.add_middleware(
     CORSMiddleware,
