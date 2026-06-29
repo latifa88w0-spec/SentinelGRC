@@ -1,5 +1,22 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI()
+
+# ⚠️ أضيفي رابط موقعك هنا بالملي وبدون شرطة مائلة في الأخير
+origins = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "https://latifa88w0-spec.github.io" # 👈 هذا الرابط الجديد حقك أونلاين
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,            # يسمح للموقع حقك بالاتصال
+    allow_credentials=True,           # ضروري جداً لأن كودك يستخدم credentials: "include"
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import get_settings
