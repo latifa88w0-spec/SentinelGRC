@@ -1,55 +1,50 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-app = FastAPI()
-
-origins = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "https://latifa88w0-spec.github.io",   # 👈 النطاق الصافي (هذا الأهم!)
-    "https://latifa88w0-spec.github.io/",  # مع الشرطة المائلة للاحتياط
-]
-
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,            # يسمح للموقع حقك بالاتصال
-    allow_credentials=True,           # ضروري جداً لأن كودك يستخدم credentials: "include"
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import get_settings
 from app.db.session import Base, engine
 from app.routers import ai, assets, audit, auth, compliance, dashboard, findings, notifications, organizations, projects, reports, scans, settings
 
+# بناء الجداول في قاعدة البيانات
 Base.metadata.create_all(bind=engine)
 
+# تعريف تطبيق FastAPI الرئيسي وإعداداته
 app = FastAPI(title="SentinelGRC API", version="1.0.0")
 app_settings = get_settings()
 
-# جلب الروابط المحددة في الإعدادات مسبقاً
-allowed_origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
-# إضافة رابط موقعكِ في Netlify غصب لمنع خطأ الـ CORS
-allowed_origins.append("https://euphonious-vacherin-643817.netlify.app")
-
-# جلب الـ Hosts الموثوقة مسبقاً
+# --- 1. جلب وإعداد الـ Trusted Hosts (أمان نطاق السيرفر) ---
 trusted_hosts = [host.strip() for host in app_settings.trusted_hosts.split(",") if host.strip()]
-# إضافة الدومين الخاص بـ Netlify للـ Trusted Hosts لمنع حظر الطلبات
-trusted_hosts.append("euphonious-vacherin-643817.netlify.app")
+# إضافة الدومينات المحلية ونطاق GitHub Pages الجديد بدون https://
+trusted_hosts.extend([
+    "localhost",
+    "127.0.0.1",
+    "latifa88w0-spec.github.io"  # 👈 السماح بنطاق جيت هاب هير لحل حظر الهوست
+])
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
+
+
+# --- 2. جلب وإعداد الـ CORS (السماح للفرونتد بالاتصال) ---
+allowed_origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
+# إضافة روابط التشغيل المحلي وجيت هاب بيجز الجديدة بالقائمة
+allowed_origins.extend([
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "https://latifa88w0-spec.github.io",   # 👈 النطاق الصافي
+    "https://latifa88w0-spec.github.io/"   # مع السلاش للاحتياط
+])
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=True,
+    allow_credentials=True,  # لتمرير الجلسات والتوكنز بنجاح
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+# --- 3. إعداد الـ Security Headers الـ Middleware ---
 @app.middleware("http")
 async def security_headers(request, call_next):
     response = await call_next(request)
@@ -62,6 +57,8 @@ async def security_headers(request, call_next):
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
+
+# --- 4. جميع مسارات الـ API (Routers) ---
 api_prefix = "/api"
 app.include_router(auth.router, prefix=api_prefix)
 app.include_router(organizations.router, prefix=api_prefix)
@@ -78,6 +75,7 @@ app.include_router(ai.router, prefix=api_prefix)
 app.include_router(settings.router, prefix=api_prefix)
 
 
+# --- 5. نقطة فحص الحالة الصحية للسيرفر ---
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "SentinelGRC"}
