@@ -1,0 +1,7 @@
+.venv
+__pycache__
+*.pyc
+sentinel_grc.db
+reports
+uploads
+.env
