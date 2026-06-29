@@ -15,11 +15,12 @@ app_settings = get_settings()
 
 # --- 1. جلب وإعداد الـ Trusted Hosts (أمان نطاق السيرفر) ---
 trusted_hosts = [host.strip() for host in app_settings.trusted_hosts.split(",") if host.strip()]
-# إضافة الدومينات المحلية ونطاق GitHub Pages الجديد بدون https://
+# إضافة الدومينات المحلية، نطاق Render، ونطاق GitHub Pages
 trusted_hosts.extend([
     "localhost",
     "127.0.0.1",
-    "latifa88w0-spec.github.io"  # 👈 السماح بنطاق جيت هاب هير لحل حظر الهوست
+    "sentinelgrc-1.onrender.com",  # 👈 هذا الرابط اللي كان ناقص ومسبب الـ 400
+    "latifa88w0-spec.github.io"    # 👈 السماح بنطاق جيت هاب هير لحل حظر الهوست
 ])
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
